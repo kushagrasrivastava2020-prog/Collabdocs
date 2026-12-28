@@ -52,10 +52,12 @@ describe('multi-instance cluster', () => {
     clients[0]!.provider.awareness.setLocalStateField('cursor', { anchor: 0, head: 0 })
     await until(() => clients[2]!.provider.awareness.getStates().has(clients[0]!.doc.clientID), 5000, 'cross-node presence')
 
-    // Each edit is persisted exactly once (by the instance that received it), not once per node.
-    await sleep(100)
-    const stats = await nodes[0]!.app.ctx.store.stats(id)
-    expect(stats.updates).toBe(3)
+    // Each edit is persisted exactly once (by the instance that received it), not once per node:
+    // wait for all three writes, then make sure no duplicate rows trickle in afterwards.
+    const store = nodes[0]!.app.ctx.store
+    await until(async () => (await store.stats(id)).updates >= 3, 5000, 'all edits persisted')
+    await sleep(200)
+    expect((await store.stats(id)).updates).toBe(3)
     clients.forEach((c) => c.destroy())
   })
 

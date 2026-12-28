@@ -38,14 +38,16 @@ describe('DocStore (op log + snapshots)', () => {
   it('loads snapshot + tail, and snapshots are equivalent to replaying the full log', async () => {
     const { db, store, docId } = await setup()
     const src = new Y.Doc()
-    src.on('update', (u: Uint8Array) => void store.append(docId, u, null))
+    // Await every append explicitly: a fixed sleep raced against real Postgres over the network.
+    const writes: Promise<unknown>[] = []
+    src.on('update', (u: Uint8Array) => writes.push(store.append(docId, u, null)))
     src.getText('t').insert(0, 'hello')
-    await sleep(20)
+    await Promise.all(writes)
     const v1 = await store.snapshot(docId, { kind: 'auto' })
     expect(v1?.seq).toBe(1)
     src.getText('t').insert(5, ' world')
     src.getText('t').delete(0, 1)
-    await sleep(20)
+    await Promise.all(writes)
 
     expect(await store.pendingCount(docId)).toBe(2)
     const { doc, tail } = await store.load(docId)
