@@ -2,7 +2,7 @@
 
 **A real-time collaborative editor (think Google Docs) built to survive the failures that real systems hit.** Multiple people edit the same rich-text document with live cursors, keep typing offline, and merge conflict-free through the **Yjs CRDT**. It runs as a horizontally scaled cluster of stateless Node instances behind a load balancer with **no sticky sessions**, coordinated over **Redis pub/sub**, and persisted to **Postgres** as an append-only op log plus snapshots.
 
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![Yjs](https://img.shields.io/badge/CRDT-Yjs-f59e0b) ![Postgres](https://img.shields.io/badge/Postgres-op%20log%20%2B%20snapshots-336791) ![Redis](https://img.shields.io/badge/Redis-pub%2Fsub-dc382d) ![Tests](https://img.shields.io/badge/tests-50%20%2B%20chaos%20in%20CI-16a34a) ![License](https://img.shields.io/badge/license-MIT-64748b)
+[![CI](https://github.com/kushagrasrivastava2020-prog/Collabdocs/actions/workflows/ci.yml/badge.svg)](https://github.com/kushagrasrivastava2020-prog/Collabdocs/actions/workflows/ci.yml) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![Yjs](https://img.shields.io/badge/CRDT-Yjs-f59e0b) ![Postgres](https://img.shields.io/badge/Postgres-op%20log%20%2B%20snapshots-336791) ![Redis](https://img.shields.io/badge/Redis-pub%2Fsub-dc382d) ![Tests](https://img.shields.io/badge/tests-50%20%2B%20chaos%20in%20CI-16a34a) ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 ![Two users editing the same document side by side](docs/images/collab.gif)
 
