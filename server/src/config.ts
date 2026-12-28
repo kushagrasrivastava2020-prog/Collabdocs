@@ -52,6 +52,13 @@ export function defaultPgliteDir(env: NodeJS.ProcessEnv = process.env): string {
   return path.join(base, 'collabdocs', 'pglite')
 }
 
+/** `memory://` (RAM only) passes through untouched; anything else is a directory path. */
+function resolvePgliteDir(env: NodeJS.ProcessEnv): string {
+  const dir = env.PGLITE_DIR
+  if (!dir) return defaultPgliteDir(env)
+  return dir.startsWith('memory://') ? dir : path.resolve(dir)
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Partial<Config> = {}): Config {
   const production = env.NODE_ENV === 'production'
   const jwtSecret = env.JWT_SECRET ?? (production ? '' : 'dev-insecure-secret-change-me')
@@ -60,7 +67,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     port: num(env.PORT, 4000),
     host: env.HOST ?? '0.0.0.0',
     databaseUrl: env.DATABASE_URL || undefined,
-    pgliteDir: env.PGLITE_DIR ? path.resolve(env.PGLITE_DIR) : defaultPgliteDir(env),
+    pgliteDir: resolvePgliteDir(env),
     redisUrl: env.REDIS_URL || undefined,
     jwtSecret,
     cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : production,

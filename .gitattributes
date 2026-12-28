@@ -1,0 +1,4 @@
+# Keep LF everywhere: shell scripts run inside Linux containers, and Prettier checks LF in CI.
+* text=auto eol=lf
+*.gif binary
+*.png binary

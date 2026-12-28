@@ -1,6 +1,9 @@
 # render.yaml - Render Blueprint for CollabDocs (NO PERSISTENT DISK on free tier)
 # Free tier: 750 hours/month, 512MB RAM, auto-sleeps after 15min inactivity
 # ⚠️ DATA WILL BE LOST ON RESTART/DEPLOY - no persistent disk on free tier
+#    For durable data, add a DATABASE_URL env var pointing at any Postgres (e.g. a free Neon or
+#    Render Postgres database); the embedded database is then not used at all.
+# Memory: verified with `docker run --memory=512m`: boots in ~5 s and idles at ~105 MB.
 # Deploy: Push to GitHub → Connect repo at dashboard.render.com → "New Blueprint Instance"
 
 services:
@@ -9,24 +12,24 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free
-    region: oregon  # or frankfurt, singapore
+    region: oregon # or frankfurt, singapore
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
-        value: "4000"
+        value: '4000'
       - key: CLIENT_DIST
         value: /app/client/dist
       - key: PGLITE_DIR
         value: /data
       - key: COOKIE_SECURE
-        value: "true"  # Render provides HTTPS
+        value: 'true' # Render provides HTTPS
       - key: AUTH_RATE_LIMIT
-        value: "1000"
+        value: '1000'
       - key: LOG_LEVEL
-        value: "info"
+        value: 'info'
       - key: JWT_SECRET
-        generateValue: true  # Auto-generate secure secret
+        generateValue: true # Auto-generate secure secret
     # NO DISK - data lost on restart (free tier limitation)
     healthCheckPath: /api/health
     autoDeploy: true

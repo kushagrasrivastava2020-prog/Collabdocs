@@ -118,6 +118,23 @@ async function lockPgliteDir(dir: string): Promise<() => void> {
   }
 }
 
+/**
+ * Embedded Postgres is for development and single small instances, so size it like one:
+ * Postgres' default 128 MB shared_buffers roughly doubles steady-state memory for no benefit at
+ * this scale (measured: 257 MB -> ~135 MB RSS after restart).
+ */
+const PGLITE_START_PARAMS = [
+  ...PGlite.defaultStartParams,
+  '-c',
+  'shared_buffers=16MB',
+  '-c',
+  'work_mem=2MB',
+  '-c',
+  'maintenance_work_mem=8MB',
+  '-c',
+  'temp_buffers=2MB',
+]
+
 export async function createDb(opts: { databaseUrl?: string; pgliteDir: string }): Promise<Db> {
   let db: Db
   if (opts.databaseUrl) {
@@ -126,11 +143,11 @@ export async function createDb(opts: { databaseUrl?: string; pgliteDir: string }
   } else {
     const inMemory = opts.pgliteDir.startsWith('memory://')
     if (inMemory) {
-      db = new PgliteDb(await PGlite.create())
+      db = new PgliteDb(await PGlite.create({ startParams: PGLITE_START_PARAMS }))
     } else {
       fs.mkdirSync(opts.pgliteDir, { recursive: true })
       const release = await lockPgliteDir(opts.pgliteDir)
-      db = new PgliteDb(await PGlite.create(opts.pgliteDir), release)
+      db = new PgliteDb(await PGlite.create(opts.pgliteDir, { startParams: PGLITE_START_PARAMS }), release)
     }
   }
   await migrate(db)

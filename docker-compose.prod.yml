@@ -1,5 +1,5 @@
 # Single-instance production deployment (no external Postgres/Redis needed)
-# Uses PGlite (embedded SQLite) + in-process pub/sub
+# Uses PGlite (embedded Postgres) + in-process pub/sub
 # Run: docker compose -f docker-compose.prod.yml up -d --build
 
 services:
@@ -10,8 +10,9 @@ services:
       NODE_ENV: production
       # DATABASE_URL unset → uses PGlite (file-based, persists to volume)
       # REDIS_URL unset → uses in-process pub/sub
-      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
-      COOKIE_SECURE: 'false'  # Set 'true' behind HTTPS (e.g., Fly.io, Cloudflare Tunnel)
+      # Required: e.g. `JWT_SECRET=$(openssl rand -hex 32) docker compose -f docker-compose.prod.yml up -d`
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to a long random value}
+      COOKIE_SECURE: 'false' # Set 'true' behind HTTPS (e.g., Fly.io, Cloudflare Tunnel)
       AUTH_RATE_LIMIT: 1000
       LOG_LEVEL: info
       PORT: 4000

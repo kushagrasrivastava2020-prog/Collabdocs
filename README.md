@@ -2,7 +2,7 @@
 
 **A real-time collaborative editor (think Google Docs) built to survive the failures that real systems hit.** Multiple people edit the same rich-text document with live cursors, keep typing offline, and merge conflict-free through the **Yjs CRDT**. It runs as a horizontally scaled cluster of stateless Node instances behind a load balancer with **no sticky sessions**, coordinated over **Redis pub/sub**, and persisted to **Postgres** as an append-only op log plus snapshots.
 
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![Yjs](https://img.shields.io/badge/CRDT-Yjs-f59e0b) ![Postgres](https://img.shields.io/badge/Postgres-op%20log%20%2B%20snapshots-336791) ![Redis](https://img.shields.io/badge/Redis-pub%2Fsub-dc382d) ![Tests](https://img.shields.io/badge/tests-47%20%2B%20chaos%20in%20CI-16a34a) ![License](https://img.shields.io/badge/license-MIT-64748b)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6) ![Yjs](https://img.shields.io/badge/CRDT-Yjs-f59e0b) ![Postgres](https://img.shields.io/badge/Postgres-op%20log%20%2B%20snapshots-336791) ![Redis](https://img.shields.io/badge/Redis-pub%2Fsub-dc382d) ![Tests](https://img.shields.io/badge/tests-50%20%2B%20chaos%20in%20CI-16a34a) ![License](https://img.shields.io/badge/license-MIT-64748b)
 
 ![Two users editing the same document side by side](docs/images/collab.gif)
 
@@ -255,9 +255,9 @@ Measured on one laptop running the cluster _and_ the load generator ([full repor
 
 ## Testing
 
-**47 automated tests plus a chaos job:**
+**50 automated tests plus a chaos job:**
 
-- **Server: 34 integration and property tests** with real HTTP/WebSocket servers, driven by the same `y-websocket` client the browser uses. They cover:
+- **Server: 37 integration and property tests** with real HTTP/WebSocket servers, driven by the same `y-websocket` client the browser uses. They cover:
   - Access: auth, the role matrix, 404-not-403, and live demotion/kick.
   - Protocol: server rejection of writes from read-only sockets, presence-identity stamping, and rate limiting.
   - Persistence: durable acks, gap-free seqs under concurrency, snapshot ≡ log replay, restarts, offline merges, version restore and undo, op-log replay fidelity, and per-author attribution.
@@ -341,7 +341,17 @@ docs/              ADRs, CRDT vs OT, load-test results, images
 
 ## Deploying
 
-The Docker image serves the API, WebSocket endpoint and built SPA from one container, so any container host works. Single instance: set `DATABASE_URL`, `JWT_SECRET`, and `COOKIE_SECURE=true` behind HTTPS (without `DATABASE_URL` it uses PGlite; mount a volume at `PGLITE_DIR`). Multiple instances: add `REDIS_URL` and put any WebSocket-capable load balancer in front ([deploy/nginx.conf](deploy/nginx.conf)).
+The Docker image serves the API, WebSocket endpoint and built SPA from one container, so any container host works. It starts as root only long enough to make the data directory writable ([entrypoint](deploy/docker-entrypoint.sh)), then runs as the unprivileged `node` user. Without `DATABASE_URL` it uses embedded Postgres (PGlite) in `PGLITE_DIR`; with it, any Postgres. Multiple instances: add `REDIS_URL` and put any WebSocket-capable load balancer in front ([deploy/nginx.conf](deploy/nginx.conf)). `JWT_SECRET` is required in production; the server refuses to start without it.
+
+Each target below was verified locally with `docker run --memory=<limit>` (same image, same settings):
+
+| Platform            | How                                                                                                                                                                                       | Notes                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fly.io**          | [`fly.toml`](fly.toml): `fly volumes create collabdocs_data`, `fly secrets set JWT_SECRET=…`, `fly deploy`                                                                                | Needs **512 MB** (first boot is OOM-killed at 256 MB). Data persists on the volume; graceful SIGINT shutdown                           |
+| **Render**          | [`render.yaml`](render.yaml) Blueprint (generates `JWT_SECRET`)                                                                                                                           | Free tier has no disk, so data resets on restart unless you set `DATABASE_URL`. Fits 512 MB (~105 MB idle)                             |
+| **Railway**         | New project → deploy from GitHub (the Dockerfile is detected) → add a volume mounted at `/data` → variables `JWT_SECRET`, `PGLITE_DIR=/data`, `COOKIE_SECURE=true`, `NODE_ENV=production` | Railway's file-based config (`railway.toml`) is deprecated and can't declare volumes or variables, so it's configured in the dashboard |
+| **Any Docker host** | `JWT_SECRET=$(openssl rand -hex 32) docker compose -f docker-compose.prod.yml up -d --build`                                                                                              | Single instance with a named volume                                                                                                    |
+| **Cluster**         | [`docker-compose.yml`](docker-compose.yml)                                                                                                                                                | 3 instances + nginx + Postgres + Redis + Prometheus + Grafana                                                                          |
 
 <details>
 <summary>Configuration</summary>
